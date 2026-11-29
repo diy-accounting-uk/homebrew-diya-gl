@@ -3,8 +3,8 @@
 class DiyaGl < Formula
   desc "Bookkeeping from the command line: recalculate, read and write DIYA-GL books"
   homepage "https://spreadsheets.diyaccounting.co.uk/diya-gl.html"
-  url "https://registry.npmjs.org/@diy-accounting-uk/diya-gl/-/diya-gl-1.2.104.tgz"
-  sha256 "b29695823c22eae75f0b7aadc8af538485f332aa004c24281dfc987d9c5cf168"
+  url "https://registry.npmjs.org/@diy-accounting-uk/diya-gl/-/diya-gl-1.2.105.tgz"
+  sha256 "f507938df687f36d943f45ee19cb4c27422c516d29c9f6aced9e7f1ba98a6d94"
   license "Apache-2.0"
 
   depends_on "node"
