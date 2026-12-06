@@ -4,7 +4,8 @@
 #
 # update-formula.sh — write a Homebrew node-package formula from the npm registry.
 #
-# Reads the latest published version of PACKAGE from the npm registry,
+# Reads one published version of PACKAGE from the npm registry (VERSION
+# when set, otherwise the latest),
 # downloads its tarball, computes the sha256 Homebrew wants, and writes
 # FORMULA in Homebrew's node-package shape. Exits 0 and changes nothing
 # if the package is not published yet, or if FORMULA already tracks the
@@ -31,22 +32,51 @@ class_name="$(node -e '
   console.log(className);
 ' "$unscoped_name")"
 
-registry_url="https://registry.npmjs.org/${PACKAGE}/latest"
+VERSION="${VERSION:-}"
+
+if [[ -n "$VERSION" && ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "VERSION \"$VERSION\" is not a plain x.y.z version. Refusing to continue." >&2
+  exit 1
+fi
 
 tmp_json="$(mktemp)"
 trap 'rm -f "$tmp_json" "${tmp_tarball:-}"' EXIT
 
-http_code="$(curl -sS -o "$tmp_json" -w '%{http_code}' "$registry_url")"
+if [[ -n "$VERSION" ]]; then
+  # The dispatch arrives before the registry lists the new version, so wait
+  # for exactly that version instead of reading whatever is latest.
+  registry_url="https://registry.npmjs.org/${PACKAGE}/${VERSION}"
+  max_tries="${REGISTRY_MAX_TRIES:-30}"
+  retry_seconds="${REGISTRY_RETRY_SECONDS:-20}"
+  http_code=""
+  for ((try = 1; try <= max_tries; try++)); do
+    http_code="$(curl -sS -o "$tmp_json" -w '%{http_code}' "$registry_url")"
+    if [[ "$http_code" == "200" ]]; then
+      break
+    fi
+    echo "Try $try of $max_tries: $registry_url returned HTTP $http_code."
+    if ((try < max_tries)); then
+      sleep "$retry_seconds"
+    fi
+  done
+  if [[ "$http_code" != "200" ]]; then
+    echo "$PACKAGE $VERSION did not appear on the npm registry after $max_tries tries. Failing." >&2
+    exit 1
+  fi
+else
+  registry_url="https://registry.npmjs.org/${PACKAGE}/latest"
+  http_code="$(curl -sS -o "$tmp_json" -w '%{http_code}' "$registry_url")"
 
-if [[ "$http_code" == "404" ]]; then
-  echo "$PACKAGE is not published on the npm registry yet (404 from $registry_url). Nothing to do."
-  exit 0
-fi
+  if [[ "$http_code" == "404" ]]; then
+    echo "$PACKAGE is not published on the npm registry yet (404 from $registry_url). Nothing to do."
+    exit 0
+  fi
 
-if [[ "$http_code" != "200" ]]; then
-  echo "npm registry returned HTTP $http_code for $registry_url" >&2
-  cat "$tmp_json" >&2
-  exit 1
+  if [[ "$http_code" != "200" ]]; then
+    echo "npm registry returned HTTP $http_code for $registry_url" >&2
+    cat "$tmp_json" >&2
+    exit 1
+  fi
 fi
 
 version="$(node -e '
