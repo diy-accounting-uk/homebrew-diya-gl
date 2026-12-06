@@ -21,8 +21,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Update the formula from the npm registry
+      - name: Update the formula from the npm registry, at the dispatched version when there is one
         id: update
+        env:
+          # Set only for repository_dispatch; empty means "read latest".
+          VERSION: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.version || '' }}
         run: scripts/update-formula.sh
 
       - name: Commit and push if the formula changed
