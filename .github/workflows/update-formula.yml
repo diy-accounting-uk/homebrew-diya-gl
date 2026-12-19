@@ -19,7 +19,7 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Update the formula from the npm registry, at the dispatched version when there is one
         id: update
@@ -45,7 +45,7 @@ jobs:
 
       - name: Set up Homebrew
         if: hashFiles('Formula/diya-gl.rb') != '' && (steps.commit.outputs.changed == 'true' || inputs.run-gate == true)
-        uses: Homebrew/actions/setup-homebrew@main
+        uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # main as of 2026-12-19
 
       - name: Install and test the formula from the tap just pushed
         if: hashFiles('Formula/diya-gl.rb') != '' && (steps.commit.outputs.changed == 'true' || inputs.run-gate == true)
