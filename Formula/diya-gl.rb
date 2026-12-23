@@ -2,9 +2,9 @@
 # Copyright (C) 2006-2026 DIY Accounting Limited
 class DiyaGl < Formula
   desc "Bookkeeping from the command line: recalculate, read and write DIYA-GL books"
-  homepage "https://diy-accounting-uk.github.io/spreadsheets.diyaccounting.co.uk/spec.html"
-  url "https://registry.npmjs.org/@diy-accounting-uk/diya-gl/-/diya-gl-1.2.121.tgz"
-  sha256 "c8d3eae160a892e32837db3dcae515e843e5383fef52b8141940c8bcf8b6d59f"
+  homepage "https://spreadsheets.diyaccounting.co.uk/diya-gl.html"
+  url "https://registry.npmjs.org/@diy-accounting-uk/diya-gl/-/diya-gl-1.2.122.tgz"
+  sha256 "a477fe96a764f7a7ecf9868d7c568d936eccfef9336c82baa3181746a6b09fc5"
   license "Apache-2.0"
 
   depends_on "node"
