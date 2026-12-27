@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
 # Claude Code Memory - homebrew-diya-gl
 
