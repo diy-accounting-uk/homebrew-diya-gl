@@ -9,8 +9,8 @@ change it by a branch and a pull request.
 
 ## Git Workflow
 
-The shared conventions of the `diy-accounting-uk` repositories apply (the workspace `CLAUDE.md`
-beside `submit.diyaccounting.co.uk`). Branch naming `claude/<ns>-<topic>`; code changes go
+The shared conventions of the `diy-accounting-uk` repositories apply (`CLAUDE.md` of
+`diya-spreadsheets`, "Shared conventions"). Branch naming `claude/<ns>-<topic>`; code changes go
 through a pull request; docs-only commits may go to `main`. The bot's formula commits are
 fast-forward pushes to `main` and stay that way.
 
