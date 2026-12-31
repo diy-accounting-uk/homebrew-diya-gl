@@ -6,10 +6,10 @@
 #
 # Reads one published version of PACKAGE from the npm registry (VERSION
 # when set, otherwise the latest),
-# downloads its tarball, computes the sha256 Homebrew wants, and writes
-# FORMULA in Homebrew's node-package shape. Exits 0 and changes nothing
-# if the package is not published yet, or if FORMULA already tracks the
-# latest tarball.
+# downloads its tarball, checks it against the registry's integrity,
+# computes the sha256 Homebrew wants, and writes FORMULA in Homebrew's
+# node-package shape. Exits 0 and changes nothing if the package is not
+# published yet, or if FORMULA already has that tarball and its sha256.
 set -euo pipefail
 
 PACKAGE="${PACKAGE:-@diy-accounting-uk/diya-gl}"
@@ -128,21 +128,52 @@ if [[ ${#description} -gt 80 ]]; then
   description="${description%.}"
 fi
 
-# The npm registry never rewrites a published version's tarball, so a
-# formula that already points at this exact tarball URL is already
-# current: skip the download and sha256 recompute.
-if [[ -f "$FORMULA" ]] && grep -qF "url \"${tarball_url}\"" "$FORMULA"; then
-  echo "$FORMULA already tracks $PACKAGE $version. Nothing to change."
-  exit 0
+integrity="$(node -e '
+  const fs = require("fs");
+  const pkg = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+  console.log(pkg.dist.integrity || "");
+' "$tmp_json")"
+
+if [[ "$integrity" != sha512-* ]]; then
+  echo "$PACKAGE $version has no sha512 integrity on the npm registry ($registry_url). Refusing to write $FORMULA." >&2
+  exit 1
 fi
 
+# The registry lists a version before it serves its tarball, and answers 404
+# with a body in between. So wait for the tarball, and hash it only when it is
+# the file whose integrity the registry states.
 tmp_tarball="$(mktemp)"
-curl -sSL -o "$tmp_tarball" "$tarball_url"
+max_tries="${REGISTRY_MAX_TRIES:-30}"
+retry_seconds="${REGISTRY_RETRY_SECONDS:-20}"
+found=""
+for ((try = 1; try <= max_tries; try++)); do
+  if curl -fsSL -o "$tmp_tarball" "$tarball_url"; then
+    found="sha512-$(openssl dgst -sha512 -binary "$tmp_tarball" | openssl base64 -A)"
+    if [[ "$found" == "$integrity" ]]; then
+      break
+    fi
+  fi
+  echo "Try $try of $max_tries: $tarball_url is not the published tarball yet."
+  if ((try < max_tries)); then
+    sleep "$retry_seconds"
+  fi
+done
+if [[ "$found" != "$integrity" ]]; then
+  echo "$tarball_url did not match the registry's integrity after $max_tries tries. Refusing to write $FORMULA." >&2
+  exit 1
+fi
 
 if command -v sha256sum >/dev/null 2>&1; then
   sha256="$(sha256sum "$tmp_tarball" | awk '{print $1}')"
 else
   sha256="$(shasum -a 256 "$tmp_tarball" | awk '{print $1}')"
+fi
+
+# The version alone does not make a formula current: one with another sha256
+# does not install.
+if [[ -f "$FORMULA" ]] && grep -qF "url \"${tarball_url}\"" "$FORMULA" && grep -qF "sha256 \"${sha256}\"" "$FORMULA"; then
+  echo "$FORMULA already tracks $PACKAGE $version. Nothing to change."
+  exit 0
 fi
 
 # Ruby double-quoted string escaping for the description.
