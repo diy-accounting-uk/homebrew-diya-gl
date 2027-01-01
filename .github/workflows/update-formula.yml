@@ -45,7 +45,7 @@ jobs:
 
       - name: Set up Homebrew
         if: hashFiles('Formula/diya-gl.rb') != '' && (steps.commit.outputs.changed == 'true' || inputs.run-gate == true)
-        uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # main as of 2026-12-19
+        uses: Homebrew/actions/setup-homebrew@8cb84bb24421587dec8b6428eaff69339e71b29c # main as of 2026-12-19
 
       - name: Install and test the formula from the tap just pushed
         if: hashFiles('Formula/diya-gl.rb') != '' && (steps.commit.outputs.changed == 'true' || inputs.run-gate == true)
